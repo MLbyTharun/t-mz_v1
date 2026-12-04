@@ -1,0 +1,4 @@
+﻿taru-mz V2
+Saved: 2026-12-04
+Full V2 snapshot of the app, tasks, public UI, and configuration.
+Source snapshot created from the working root; V1 and V2 folders are not nested.

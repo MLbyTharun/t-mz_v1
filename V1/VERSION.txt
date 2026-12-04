@@ -1,0 +1,3 @@
+FrameSight V1
+Saved: 2026-12-03 22:28:03
+Snapshot of the working video-analysis website (generic frame analysis).

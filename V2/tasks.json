@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "settings": {
+    "framesPerRequest": 3,
+    "historyPerRequest": 5,
+    "maxTokens": 420,
+    "temperature": 0.1
+  },
+  "tasks": [
+    {
+      "id": "wear_ppe",
+      "name": "Wear Helmet and Gloves",
+      "prompt": "TASK\nLook at the current frames. Decide whether the person in the foreground is wearing a helmet and gloves.\n\nEVIDENCE RULE\n- Count a helmet only if it is on the person's head.\n- Count gloves only if at least one glove is on a hand.\n- A helmet or gloves held in the hand, lying nearby, or not visible do not count.\n- If either item is missing or unclear, set \"task_complete\" to false.\n\nOUTPUT\nReturn only one valid JSON object. Do not use markdown fences or add any text outside the JSON.\n{\n  \"helmet_worn\": true or false,\n  \"gloves_worn\": true or false,\n  \"evidence_frames\": [frame numbers],\n  \"task_complete\": true or false,\n  \"observation\": \"one short sentence about what is visible now\",\n  \"reason\": \"one short sentence explaining the decision\"\n}\nReplace the placeholders with actual values.\nSet \"task_complete\" to true only when \"helmet_worn\" and \"gloves_worn\" are both true.",
+      "completion": {
+        "path": "task_complete",
+        "equals": true
+      }
+    },
+    {
+      "id": "place_first_lift_arms",
+      "name": "Place the first two lift arms",
+      "prompt": "TASK\nLook at the current frames. Focus only on the car in the foreground. Ignore other cars and their lifts.\n\nSTEP 1: VIEW\nSet \"side_view\" to true only if you see the side of the car, with a door between the front and rear wheel areas. A front-only or rear-only view is false.\n\nSTEP 2: CHECK TWO ARMS SEPARATELY, IN THE SAME FRAME\n- \"front_arm\": the lift arm near the front wheel.\n- \"rear_arm\": the lift arm near the rear wheel.\nA lift arm is a long metal arm from the lift post with a pad at the end. It can be any colour.\nGive each arm one status:\n- \"under\": the end of the arm or its pad is clearly beneath the car body, between the wheels.\n- \"outside\": the arm is visible, but its end is beside, in front of, or away from the car body.\n- \"not_visible\": the arm or its end is hidden or blurred, or you are not sure.\n\nEVIDENCE RULE\n- An arm that is only close to the car is \"outside\".\n- Do not assume an arm is under the car because the other arm or the lift post is visible.\n- Do not count lift posts, hoses, tools, jack stands, shadows, or arms under other cars.\n- Do not combine arms from different frames.\n- If unsure, use \"not_visible\".\n\nSTEP 3: DECIDE\nSet \"task_complete\" to true only when \"side_view\" is true and both \"front_arm\" and \"rear_arm\" are \"under\" in the same frame. In all other cases, set it to false.\n\nOUTPUT\nReturn only one valid JSON object. Do not use markdown fences or add any text outside the JSON. Keep the keys in this order.\n{\n  \"evidence_frames\": [frame numbers],\n  \"observation\": \"one short sentence on where the end of each arm is\",\n  \"side_view\": true or false,\n  \"front_arm\": \"under\" or \"outside\" or \"not_visible\",\n  \"rear_arm\": \"under\" or \"outside\" or \"not_visible\",\n  \"arms_under_car\": number,\n  \"reason\": \"one short sentence explaining the decision\",\n  \"task_complete\": true or false\n}\nReplace the placeholders with actual values. \"arms_under_car\" is the number of arms marked \"under\".",
+      "completion": {
+        "any": [
+          { "path": "task_complete", "equals": true },
+          { "path": "arms_under_car", "equals": 2 }
+        ]
+      }
+    },
+    {
+      "id": "cross_front_or_back",
+      "name": "Cross the front or back of the car",
+      "prompt": "TASK\nCheck live frames and decide if the person has crossed the front or the back of the car. The camera moves with the person.\n\nMAIN THINGS TO FOCUS ON\n1. Front of car: both headlights, front grille or front number plate facing the camera.\n2. Back of car: both tail lights, boot or rear number plate facing the camera.\n3. Movement: the view changes from the side of the car to its front or back.\n\nWHAT COUNTS\n- The front or the back, either one is enough.\n- A partly visible or angled view is fine if it is clearly the front or back.\n- One clear frame is enough.\n\nWHAT DOES NOT COUNT\n- Only a side view of the car (doors and side windows).\n- Only a bumper corner or a single light seen from the side.\n- Another vehicle in the background.\n\nSUCCESS CRITERIA\nThe front or back of the car being worked on is seen in at least one frame.\n\nOUTPUT\nReturn only this JSON:\n{\n  \"view_seen\": \"front | back | side_only | not_visible\",\n  \"verdict\": \"SUCCESS | INCOMPLETE\",\n  \"reason\": \"one short sentence\"\n}",
+      "completion": {
+        "path": "task_complete",
+        "equals": true
+      }
+    },
+    {
+      "id": "place_other_lift_arms",
+      "name": "Place the other two lift arms",
+      "prompt": "TASK\nLook at the current frames. Focus only on the car in the foreground. Ignore other cars and their lifts.\nThe frame must show a side view of the car, with a door or wheel arch visible. A view that only shows the front or back of the car does not count.\nCount the lift arms that you can actually see going beneath the side of the car. A lift arm is a long metal arm from the lift post with a pad at the end. It can be any colour.\nThis task is checked after crossing the front or back; count only arms on the side facing the camera.\n\nEVIDENCE RULE\n- Only count an arm if you can see its arm or pad under the car body, between the wheels.\n- Do not count the lift post, hoses, tools, or an arm that is out in the open.\n- Do not count hidden arms or arms under other cars.\n- If the view is only the front or back of the car, set \"task_complete\" to false.\n- If you cannot see two different arms under the car in the same side-view frame, set \"task_complete\" to false.\n\nOUTPUT\nReturn only one valid JSON object. Do not use markdown fences or add any text outside the JSON.\n{\n  \"arms_under_car\": number,\n  \"side_view\": true or false,\n  \"evidence_frames\": [frame numbers],\n  \"task_complete\": true or false,\n  \"observation\": \"one short sentence about what is visible now\",\n  \"reason\": \"one short sentence explaining the decision\"\n}\nReplace the placeholders with actual values.\nSet \"task_complete\" to true only when at least 2 different arms are under the car in the same side-view frame.",
+      "completion": {
+        "any": [
+          { "path": "task_complete", "equals": true },
+          {
+            "all": [
+              { "path": "arms_under_car", "equals": 2 },
+              { "path": "side_view", "equals": true }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "lift_to_chest_level",
+      "name": "Lift the vehicle to chest level",
+      "prompt": "TASK\nLook at the current frames. Focus on the car in the foreground and the operator. Decide whether the metal rim of a wheel fitted to the car is level with the operator's chest.\nFind the operator's chest zone (between the waist and shoulders) and the wheel rim in the same frame. The operator must be mostly upright.\n\nEVIDENCE RULE\n- Only count a wheel fitted to the car, not a loose wheel.\n- If the rim is clearly below the waist or above the shoulders, set \"task_complete\" to false.\n- If the chest zone or the wheel rim is not clearly visible, set \"task_complete\" to false.\n- A perspective trick does not count; the rim and chest zone must be at the same height.\n\nOUTPUT\nReturn only one valid JSON object. Do not use markdown fences or add any text outside the JSON.\n{\n  \"wheel_at_chest\": true or false,\n  \"verdict\": \"SUCCESS\" or \"FAIL\" or \"UNCERTAIN\",\n  \"evidence_frames\": [frame numbers],\n  \"task_complete\": true or false,\n  \"observation\": \"one short sentence about what is visible now\",\n  \"reason\": \"one short sentence explaining the decision\"\n}\nReplace the placeholders with actual values.\nSet \"task_complete\" to true only when \"wheel_at_chest\" is true and the verdict is SUCCESS.",
+      "completion": {
+        "path": "task_complete",
+        "equals": true
+      }
+    },
+    {
+      "id": "wheel_under_car",
+      "name": "Verify the wheel is placed under the car",
+      "prompt": "TASK\nLook at the current frames. Focus on the car in the foreground. Decide whether a loose wheel is resting on the floor under the car.\nA loose wheel is a wheel or tyre that is not fitted to the car. Only count it if you can see part of the loose wheel under the car body, resting on the floor or a support.\n\nEVIDENCE RULE\n- Do not count a wheel fitted to the car, a wheel held in the air, or a wheel in front of or behind the car.\n- If no loose wheel is clearly visible under the car, set \"task_complete\" to false.\n\nOUTPUT\nReturn only one valid JSON object. Do not use markdown fences or add any text outside the JSON.\n{\n  \"wheel_under_car\": true or false,\n  \"verdict\": \"SUCCESS\" or \"FAIL\" or \"UNCERTAIN\",\n  \"evidence_frames\": [frame numbers],\n  \"task_complete\": true or false,\n  \"observation\": \"one short sentence about what is visible now\",\n  \"reason\": \"one short sentence explaining the decision\"\n}\nReplace the placeholders with actual values.\nSet \"task_complete\" to true only when \"wheel_under_car\" is true and the verdict is SUCCESS.",
+      "completion": {
+        "path": "task_complete",
+        "equals": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>taru-mz — Local video task analyst</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0e14'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='none' stroke='%237aa2ff' stroke-width='3'/%3E%3Cpath d='M28 25.5v13l11-6.5-11-6.5Z' fill='%237aa2ff'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="taru-mz home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="2.75" y="4.25" width="18.5" height="15.5" rx="4" stroke="currentColor" stroke-width="1.6" />
+              <path d="M10 8.9v6.2l5.1-3.1L10 8.9Z" fill="currentColor" />
+              <path d="M6.5 4.25V2.9M17.5 4.25V2.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">taru-mz</span>
+            <span class="brand-tag">Local video task analyst</span>
+          </span>
+        </a>
+
+        <div class="topbar-meta">
+          <span class="model-chip" id="modelChip" data-state="checking" title="Checking the model server…">
+            <span class="chip-dot"></span>
+            <span id="modelChipText">Connecting to model…</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel library" aria-label="Video library">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Library</p>
+              <h1>Inputs</h1>
+            </div>
+            <button class="icon-btn" id="refreshBtn" type="button" title="Refresh the Inputs folder" aria-label="Refresh the Inputs folder">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M20 11a8 8 0 1 0-2.34 5.66" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+
+          <p class="panel-hint">Videos in the <code>Inputs</code> folder.</p>
+          <div class="library-error" id="libraryError" hidden></div>
+          <div class="video-list" id="videoList"></div>
+
+          <div class="empty-library" id="emptyLibrary" hidden>
+            <span class="folder-glyph" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h3.1l2 2H18a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" stroke="currentColor" stroke-width="1.5" />
+                <path d="M8 13.5h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+              </svg>
+            </span>
+            <p>No videos yet</p>
+            <span>Put your files into the <strong>Inputs</strong> folder, then refresh.</span>
+          </div>
+
+          <div class="library-foot">
+            <span id="videoCount">0 videos</span>
+            <span class="supported">MP4 · WebM · MOV</span>
+          </div>
+        </aside>
+
+        <section class="stage" aria-label="Video player">
+          <div class="player-shell" id="playerShell">
+            <video id="player" controls playsinline preload="metadata"></video>
+
+            <div class="player-empty" id="playerEmpty">
+              <div class="empty-orb" aria-hidden="true">
+                <span class="orb-ring"></span>
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M9 7.6v8.8l7.2-4.4L9 7.6Z" fill="currentColor" />
+                </svg>
+              </div>
+              <p>Select a video to begin</p>
+              <span>Analysis runs only while the video is playing.</span>
+            </div>
+
+            <div class="paused-pill" id="pausedPill" hidden>
+              <span class="pause-bars" aria-hidden="true"><i></i><i></i></span>
+              <span>Paused</span>
+              <span class="pill-sep" aria-hidden="true"></span>
+              <span class="pill-muted">analysis stopped</span>
+            </div>
+
+            <div class="video-error" id="videoError" hidden></div>
+          </div>
+
+          <div class="stage-bar">
+            <div class="stage-title">
+              <h2 id="videoTitle">No video selected</h2>
+              <p id="videoMeta">Choose a file from the Inputs library.</p>
+            </div>
+
+            <label class="interval-control">
+              <span>Analyse every</span>
+              <select id="intervalSelect" aria-label="Analysis interval">
+                <option value="1500">1.5 s</option>
+                <option value="2500">2.5 s</option>
+                <option value="4000">4 s</option>
+                <option value="6000">6 s</option>
+                <option value="10000">10 s</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <aside class="panel insight" aria-label="Live analysis">
+          <div class="insight-head">
+            <div>
+              <p class="eyebrow">Live feed</p>
+              <h2>Analysis</h2>
+            </div>
+            <span class="status" id="status" data-state="idle">
+              <span class="status-dot"></span>
+              <span id="statusText">Idle</span>
+            </span>
+          </div>
+
+          <section class="task-card" id="taskCard" aria-label="Task progress">
+            <div class="task-card-head">
+              <span class="eyebrow">Task progress</span>
+              <span class="task-counter" id="taskCounter">Loading tasks…</span>
+            </div>
+            <ol class="task-steps" id="taskSteps"></ol>
+            <div class="task-error" id="taskError" hidden></div>
+            <div class="task-bar" aria-hidden="true"><span id="taskBarFill"></span></div>
+            <div class="task-card-foot">
+              <span class="task-state" id="taskState">Waiting for a video</span>
+              <button class="text-btn" id="restartTasksBtn" type="button">Restart tasks</button>
+            </div>
+          </section>
+
+          <div class="observation" id="observation">
+            <div class="observation-top">
+              <span class="observation-label">Latest observation</span>
+              <span class="observation-time" id="latestTime">--:--</span>
+            </div>
+            <p class="observation-text is-placeholder" id="latestText">
+              Play a video to let the model work through the task list.
+            </p>
+            <div class="observation-foot">
+              <span id="latestLatency"></span>
+              <span class="model-inline" id="modelInline"></span>
+            </div>
+          </div>
+
+          <div class="timeline-heading">
+            <span>Current task log</span>
+            <button class="text-btn" id="clearBtn" type="button">Clear log</button>
+          </div>
+
+          <div class="timeline-wrap">
+            <ol class="timeline" id="timeline"></ol>
+            <div class="timeline-empty" id="timelineEmpty">
+              Observations for the active task appear here. The model only sees this task's prompt and history.
+            </div>
+          </div>
+        </aside>
+      </main>
+    </div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
